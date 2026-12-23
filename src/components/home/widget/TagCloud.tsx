@@ -7,9 +7,9 @@ import { useCardStyle } from "../../../stores/themeStore";
 export function TagCloud({ className, "data-card": customCard }: { className?: string; "data-card"?: string } = {}) {
   const { cardStyle } = useCardStyle();
   const { t } = useLocale();
-  const { articles: mdArticles } = useArticles();
+  const { articles } = useArticles();
   const tagCounts = new Map<string, number>();
-  for (const article of mdArticles) {
+  for (const article of articles) {
     for (const tag of article.tags ?? []) {
       tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
     }
@@ -72,7 +72,11 @@ const Widget = styled.div`
 
   .tag-chip {
     &:focus-visible { outline: 2px solid var(--main-color); outline-offset: 3px; }
-    &:hover { background: oklch(from var(--main-color) l c h / 0.18); }
+    &:hover {
+      background: oklch(from var(--main-color) l c h / 0.18);
+      border-color: var(--main-color);
+      color: var(--main-color);
+    }
 
     display: inline-flex;
     max-width: 100%;
@@ -82,8 +86,10 @@ const Widget = styled.div`
     padding: clamp(2px, 0.5vw, 4px) clamp(4px, 1vw, 10px);
     border-radius: 999px;
     font-size: clamp(0.6rem, 1.2vw, var(--text-caption));
-    background: oklch(from var(--main-color) l c h / 0.10);
+    background: var(--bg-2);
+    border: var(--border);
     color: var(--text-1);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 
     small {
       font-size: clamp(0.55rem, 1vw, var(--text-caption));

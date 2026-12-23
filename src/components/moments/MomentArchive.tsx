@@ -9,19 +9,23 @@ interface Props {
   children: (moment: Moment, index: number) => ReactNode;
 }
 
-function groupByMonth(moments: Moment[]) {
+function groupByMonth(moments: Moment[], offset: number) {
   const groups = new Map<string, { key: string; start: number; entries: Moment[] }>();
   moments.forEach((moment, index) => {
     const key = moment.date.slice(0, 7);
     const group = groups.get(key);
     if (group) group.entries.push(moment);
-    else groups.set(key, { key, start: index, entries: [moment] });
+    else groups.set(key, { key, start: offset + index, entries: [moment] });
   });
   return Array.from(groups.values());
 }
 
 export default function MomentArchive({ moments, locale, children }: Props) {
-  const groups = useMemo(() => groupByMonth(moments), [moments]);
+  const pinned = useMemo(() => moments.filter((moment) => moment.pin), [moments]);
+  const groups = useMemo(
+    () => groupByMonth(moments.filter((moment) => !moment.pin), pinned.length),
+    [moments, pinned.length],
+  );
   const [activeId, setActiveId] = useState("");
   const timeline = useRef<HTMLDivElement>(null);
   const jumpedToHash = useRef(false);
@@ -66,11 +70,17 @@ export default function MomentArchive({ moments, locale, children }: Props) {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, [groups]);
+  }, [groups, pinned.length]);
 
   return (
     <Archive>
       <nav className="month-nav" aria-label={t("moments.monthArchive", locale)}>
+        {pinned.length > 0 && (
+          <a href="#pinned" aria-current={activeId === "pinned" ? "location" : undefined}>
+            <span>{t("moments.pinned", locale)}</span>
+            <span className="month-count">{pinned.length}</span>
+          </a>
+        )}
         {groups.map(({ key, entries }, index) => {
           const year = key.slice(0, 4);
           const date = new Date(`${key}-01T00:00:00Z`);
@@ -86,6 +96,21 @@ export default function MomentArchive({ moments, locale, children }: Props) {
         })}
       </nav>
       <div className="moment-timeline" ref={timeline}>
+        {pinned.length > 0 && (
+          <section key="pinned" id="pinned" className="pinned-section">
+            <h2 className="month-heading">
+              {t("moments.pinned", locale)}
+              <span className="month-count">{countLabel(pinned.length)}</span>
+            </h2>
+            <ol>
+              {pinned.map((moment, index) => (
+                <li key={moment.id} className="pinned-item">
+                  {children(moment, index)}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
         {groups.map(({ key, start, entries }) => (
           <section key={key} id={`month-${key}`}>
             <h2 className="month-heading">
@@ -248,7 +273,8 @@ const Archive = styled.div`
       border-radius: 50%;
       background: color-mix(in srgb, var(--text-2) 50%, var(--bg-0));
     }
-    li.day-start::before {
+    li.day-start::before,
+    li.pinned-item::before {
       left: -30px;
       top: 23px;
       width: 13px;

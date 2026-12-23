@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import styled, { keyframes } from "styled-components";
-import MainLayout from "../layouts/MainLayout";
+import Layout from "../Layout";
 import Social from "../components/common/Social";
 import ScrollArrow from "../components/home/ScrollArrow";
 import Quote from "../components/home/Quote";
@@ -9,7 +9,6 @@ import Loader from "../components/common/Loader";
 import Footer from "../components/layout/Footer";
 import { useLocale } from "../i18n/useLocale";
 import { useCardStyle } from "../stores/themeStore";
-import { CARD_STYLES } from "../config/theme";
 import {
   SiteStats,
   LatestArticle,
@@ -20,7 +19,6 @@ import {
 import GlassHeroBackground from "../components/home/GlassHeroBackground";
 import {
   useHomeAnimation,
-  useVideoPlaybackSync,
   welcomeIntro,
 } from "../hooks/useHomeAnimation";
 import catApng from "../assets/imgs/cat.apng";
@@ -48,7 +46,6 @@ export default function Home() {
 
   // 首页全套动效系统（视口阻尼联动、3D 转场虚化、磁吸回弹吸附）
   const {
-    reduceMotion,
     heroScale,
     heroRotateX,
     heroOpacity,
@@ -69,19 +66,8 @@ export default function Home() {
     glowOpacity,
   } = useHomeAnimation(heroRef);
 
-  const [failedVideo, setFailedVideo] = React.useState<string | null>(null);
-  const [readyVideo, setReadyVideo] = React.useState<string | null>(null);
-  const configuredVideo: string | null =
-    CARD_STYLES.find((s) => s.id === cardStyle)?.video ?? null;
-  const videoSrc: string | null =
-    !reduceMotion && configuredVideo !== failedVideo ? configuredVideo : null;
-  const videoRef = React.useRef<HTMLVideoElement>(null);
-
-  // 视频播放与视口滚动位置/页面可见性同步
-  useVideoPlaybackSync(videoRef, videoSrc, setFailedVideo);
-
   return (
-    <MainLayout
+    <Layout
       hideFooter
       hero={
         <HomeSection ref={heroRef} $isGlass={isGlassTheme} className="home-hero">
@@ -97,22 +83,7 @@ export default function Home() {
               filter: heroFilter,
             }}
           >
-            {isGlassTheme ? (
-              <GlassHeroBackground />
-            ) : videoSrc ? (
-              <video
-                key={videoSrc}
-                ref={videoRef}
-                src={videoSrc}
-                loop
-                muted
-                playsInline
-                preload="metadata"
-                className={`home-video${readyVideo === videoSrc ? " is-ready" : ""}`}
-                onLoadedData={() => setReadyVideo(videoSrc)}
-                onError={() => setFailedVideo(videoSrc)}
-              />
-            ) : null}
+            {isGlassTheme && <GlassHeroBackground />}
           </motion.div>
           <motion.div
             className="welcome-content"
@@ -173,7 +144,7 @@ export default function Home() {
           <Footer transparent />
         </motion.div>
       </HomeMain>
-    </MainLayout>
+    </Layout>
   );
 }
 
@@ -203,22 +174,6 @@ const HomeSection = styled.section<{ $isGlass: boolean }>`
     background-repeat: no-repeat;
     transform-origin: center center;
     will-change: transform, opacity, filter;
-
-    .home-video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      position: absolute;
-      top: 0;
-      left: 0;
-      z-index: 0;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-
-      &.is-ready {
-        opacity: 1;
-      }
-    }
   }
 
   .welcome-content {
@@ -294,8 +249,8 @@ const HomeMain = styled(motion.div)`
     pointer-events: none;
     background-image:
       linear-gradient(
-        oklch(0.15 0.025 310 / 0.48),
-        oklch(0.15 0.025 310 / 0.48)
+        oklch(0.2 0 0 / 0.58),
+        oklch(0.2 0 0 / 0.64)
       ),
       var(--page-bg-image);
     background-position: center;
@@ -303,6 +258,15 @@ const HomeMain = styled(motion.div)`
     background-repeat: no-repeat;
     will-change: transform, opacity;
     transform-origin: center center;
+
+    [data-theme="light"] & {
+      background-image:
+        linear-gradient(
+          oklch(0.95 0 0 / 0.72),
+          oklch(0.93 0 0 / 0.78)
+        ),
+        var(--page-bg-image);
+    }
   }
 
   .main-content-inner {

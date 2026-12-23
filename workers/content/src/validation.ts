@@ -27,19 +27,3 @@ export function validatePublish(body: unknown): body is {
       !ids.every((id) => activeIds.includes(id)))) return false;
   return true;
 }
-
-export function validatePublishRaw(body: unknown): body is {
-  files: Array<{ path: string; content: string }>;
-  deletedPaths?: string[];
-  fullSync?: boolean;
-} {
-  if (!isRecord(body) || !Array.isArray(body.files)) return false;
-  if (body.fullSync !== undefined && typeof body.fullSync !== 'boolean') return false;
-  if (body.deletedPaths !== undefined && !isStringList(body.deletedPaths)) return false;
-  if (!body.files.every((f) => isRecord(f) && isNonEmptyString(f.path) &&
-      f.path.endsWith('.md') && typeof f.content === 'string')) return false;
-  const paths = body.files.map((f) => f.path as string);
-  const deletedPaths = body.deletedPaths;
-  return isUnique(paths) && !paths.some((path) =>
-    Array.isArray(deletedPaths) && deletedPaths.includes(path));
-}

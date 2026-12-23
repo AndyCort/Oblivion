@@ -25,9 +25,17 @@ export function getLocale(): Locale {
   return 'zh-CN'
 }
 
+/** Sync document root lang attribute with current locale */
+export function syncDocumentLang(locale: Locale = getLocale()): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = locale
+  }
+}
+
 /** Set locale and persist */
 export function setLocale(locale: Locale): void {
   writeStorage(LOCALE_KEY, locale)
+  syncDocumentLang(locale)
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(LOCALE_EVENT, { detail: locale }))
   }

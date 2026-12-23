@@ -17,7 +17,7 @@ export function MiniCalendar({
   const { moments } = useMoments();
   const { locale } = useLocale();
   const isZh = locale === "zh-CN";
-  const { articles: mdArticles } = useArticles();
+  const { articles } = useArticles();
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -25,14 +25,14 @@ export function MiniCalendar({
   // 有文章或动态的日期集合
   const contentDates = useMemo(() => {
     const set = new Set<string>();
-    for (const article of mdArticles) {
+    for (const article of articles) {
       if (article.date) set.add(article.date.slice(0, 10));
     }
     for (const moment of moments) {
       set.add(moment.date.slice(0, 10));
     }
     return set;
-  }, [mdArticles, moments]);
+  }, [articles, moments]);
 
   // 周一为一周开头
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;

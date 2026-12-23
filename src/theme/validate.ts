@@ -1,4 +1,4 @@
-import { defaultLight, type StylePreset } from '../config/theme.config';
+import { defaultLight, type StylePreset } from './config';
 
 /** Fail at build time instead of silently emitting broken theme selectors or tokens. */
 export function validatePresets(presets: readonly StylePreset[], defaultId: string): void {

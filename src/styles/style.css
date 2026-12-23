@@ -24,7 +24,7 @@
 
 
 
-/* ===== 卡片样式规则已迁移至 config/theme.config.ts（自动生成到 theme-vars.css） ===== */
+/* ===== 卡片样式规则已迁移至 theme/config.ts（自动生成到 theme-vars.css） ===== */
 
 a {
     color: var(--main-color);
@@ -81,7 +81,7 @@ body {
     background-image:
         radial-gradient(1100px 560px at 82% -12%, color-mix(in oklab, var(--main-color) 10%, transparent), oklch(0 0 0 / 0) 62%),
         radial-gradient(820px 460px at 8% 108%, color-mix(in oklab, var(--main-color) 7%, transparent), oklch(0 0 0 / 0) 58%),
-        linear-gradient(oklch(0.15 0.025 310 / 0.24), oklch(0.15 0.025 310 / 0.28)),
+        linear-gradient(oklch(0.95 0 0 / 0.72), oklch(0.93 0 0 / 0.78)),
         var(--page-bg-image);
 }
 
@@ -89,7 +89,7 @@ body {
     background-image:
         radial-gradient(1100px 560px at 82% -12%, color-mix(in oklab, var(--main-color) 14%, transparent), oklch(0 0 0 / 0) 62%),
         radial-gradient(820px 460px at 8% 108%, color-mix(in oklab, var(--main-color) 9%, transparent), oklch(0 0 0 / 0) 58%),
-        linear-gradient(oklch(0.15 0.025 310 / 0.56), oklch(0.15 0.025 310 / 0.62)),
+        linear-gradient(oklch(0.2 0 0 / 0.58), oklch(0.2 0 0 / 0.64)),
         var(--page-bg-image);
 }
 

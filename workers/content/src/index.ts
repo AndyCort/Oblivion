@@ -1,19 +1,17 @@
-import { isRecord, validatePublish, validatePublishRaw } from './validation';
+import { validatePublish } from './validation';
 import { listMoments } from './moments';
 /**
  * Oblivion 内容 API（Cloudflare Worker + D1）
  *
- * 公开只读接口（任何人可访问，不含任何存储路径）：
+ * 公开只读接口（任何人可访问，不含任何内部路径）：
  *   GET /api/moments         动态列表（独立的 oblivion-moments D1 数据库）
  *   GET /api/articles        文章列表（元数据，不含正文）
  *   GET /api/articles/:id    单篇文章（含正文）
  *
- * 内部发布接口（需 x-publish-secret 请求头，仅供本地发布脚本/Obsidian 插件调用）：
+ * 内部发布接口（需 x-publish-secret 请求头，供 Oblivion-CMS 调用）：
  *   POST /api/publish        全量 upsert（已解析的文章对象）
- *   POST /api/publish-raw    全量发布原始 Markdown 文件（解析和 ID 映射都在这里完成）
  */
 
-import { parse as parseYaml } from 'yaml';
 import { cache } from 'cloudflare:workers';
 
 export interface Env {
@@ -160,121 +158,6 @@ async function upsertArticles(db: D1Database, articles: Array<Record<string, unk
   return written;
 }
 
-// ── 原始 Markdown 解析（逻辑只维护在 Worker 这一份） ──
-const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
-const LOCALIZED_SECTION_REGEX = /<!--\s*([a-zA-Z-]+)\s*-->([\s\S]*?)<!--\s*\/\s*[a-zA-Z-]+\s*-->/g;
-
-function parseFrontmatter(rawContent: string): { frontmatter: Record<string, unknown>; content: string } {
-  const fmMatch = rawContent.match(FRONTMATTER_REGEX);
-  if (!fmMatch) return { frontmatter: {}, content: rawContent };
-  try {
-    const parsed: unknown = parseYaml(fmMatch[1]);
-    return { frontmatter: isRecord(parsed) ? parsed : {}, content: fmMatch[2] };
-  } catch {
-    return { frontmatter: {}, content: fmMatch[2] };
-  }
-}
-
-function keepLocalized(field: unknown): Record<string, string> | null {
-  if (field && typeof field === 'object') {
-    const out: Record<string, string> = {};
-    for (const [key, value] of Object.entries(field)) {
-      if (typeof value === 'string' && value.trim()) out[key] = value;
-    }
-    return Object.keys(out).length > 0 ? out : null;
-  }
-  return null;
-}
-
-function splitLocalizedContent(body: string): Record<string, string> | null {
-  const sections: Record<string, string> = {};
-  let found = false;
-  let match: RegExpExecArray | null;
-  const regex = new RegExp(LOCALIZED_SECTION_REGEX.source, 'g');
-  while ((match = regex.exec(body)) !== null) {
-    const lang = match[1].toLowerCase();
-    const key = lang === 'zh' || lang === 'zh-cn' ? 'zh' : lang === 'en' || lang === 'en-us' ? 'en' : '';
-    if (key && !(key in sections)) {
-      found = true;
-      sections[key] = match[2].trim();
-    }
-  }
-  return found ? sections : null;
-}
-
-function asString(field: unknown, fallback: string): string {
-  return typeof field === 'string' && field.trim() ? field : fallback;
-}
-
-function buildArticleFields(sourcePath: string, raw: string): Record<string, unknown> {
-  const { frontmatter, content: body } = parseFrontmatter(raw);
-  let filename = sourcePath.split('/').pop()?.replace(/\.md$/, '') || sourcePath;
-  try {
-    filename = decodeURIComponent(filename);
-  } catch {
-    // 文件名含非法转义时保留原样
-  }
-
-  return {
-    sourcePath,
-    title: keepLocalized(frontmatter.title) ?? asString(frontmatter.title, filename),
-    summary: keepLocalized(frontmatter.summary) ?? asString(frontmatter.summary, ''),
-    author: typeof frontmatter.author === 'string' ? frontmatter.author : '',
-    date: typeof frontmatter.date === 'string' ? frontmatter.date : new Date().toISOString().split('T')[0],
-    tags: Array.isArray(frontmatter.tags) ? frontmatter.tags : [],
-    cover: typeof frontmatter.cover === 'string' ? frontmatter.cover : '',
-    pinned: !!frontmatter.pinned || !!frontmatter.top,
-    content: keepLocalized(frontmatter.content) ?? splitLocalizedContent(body) ?? body,
-    chars: body.length,
-  };
-}
-
-async function handlePublishRaw(env: Env, request: Request): Promise<Response> {
-  if (!env.PUBLISH_SECRET || request.headers.get('x-publish-secret') !== env.PUBLISH_SECRET) {
-    return json({ error: 'Forbidden' }, 403);
-  }
-
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'Invalid JSON' }, 400);
-  }
-
-  if (!validatePublishRaw(body)) return json({ error: 'Invalid publish payload' }, 400);
-  const { files, deletedPaths = [] } = body;
-  // fullSync=true（默认）：files 之外的旧文章全部清理（全量同步语义）
-  // fullSync=false：只删除 deletedPaths 里列出的文章（增量同步语义）
-  const fullSync = body.fullSync !== false;
-
-  if (files.length === 0 && deletedPaths.length === 0) {
-    return json({ ok: true, published: 0, deleted: 0 });
-  }
-
-  await ensureSchema(env.DB);
-
-  // 读取已有的 source_path → id 映射，保证文章 ID 跨发布稳定
-  const rows = await env.DB
-    .prepare('SELECT id, source_path FROM articles WHERE source_path IS NOT NULL')
-    .all<{ id: string; source_path: string }>();
-  const idByPath = new Map<string, string>();
-  for (const row of rows.results ?? []) idByPath.set(row.source_path, row.id);
-
-  const articles: Array<Record<string, unknown>> = [];
-  for (const file of files) {
-    const path = file.path;
-    const id = idByPath.get(path) || crypto.randomUUID();
-    articles.push({ id, ...buildArticleFields(path, file.content) });
-  }
-
-  const published = await upsertArticles(env.DB, articles);
-  const deleted = fullSync
-    ? await deleteMissing(env.DB, articles.map((a) => String(a.id)))
-    : await deleteByPaths(env.DB, deletedPaths);
-  await purgeArticleCache();
-  return json({ ok: true, published, deleted });
-}
-
 async function deleteMissing(db: D1Database, activeIds: string[]): Promise<number> {
   const existing = await db.prepare('SELECT id FROM articles').all<{ id: string }>();
   const keep = new Set(activeIds);
@@ -287,20 +170,6 @@ async function deleteMissing(db: D1Database, activeIds: string[]): Promise<numbe
     const res = await db
       .prepare(`DELETE FROM articles WHERE id IN (${placeholders})`)
       .bind(...chunkIds)
-      .run();
-    deleted += res.meta.changes;
-  }
-  return deleted;
-}
-
-async function deleteByPaths(db: D1Database, paths: string[]): Promise<number> {
-  let deleted = 0;
-  for (let i = 0; i < paths.length; i += CHUNK) {
-    const chunkPaths = paths.slice(i, i + CHUNK);
-    const placeholders = chunkPaths.map(() => '?').join(',');
-    const res = await db
-      .prepare(`DELETE FROM articles WHERE source_path IN (${placeholders})`)
-      .bind(...chunkPaths)
       .run();
     deleted += res.meta.changes;
   }
@@ -324,8 +193,24 @@ async function handleGet(db: D1Database, id: string): Promise<Response> {
   return json(rowToArticle(row), 200, cacheHeaders);
 }
 
+async function verifyPublishSecret(provided: string | null, expected?: string): Promise<boolean> {
+  if (!provided || !expected) return false;
+  const encoder = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(provided)),
+    crypto.subtle.digest('SHA-256', encoder.encode(expected)),
+  ]);
+  const bytesA = new Uint8Array(a);
+  const bytesB = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < bytesA.length; i++) {
+    diff |= bytesA[i] ^ bytesB[i];
+  }
+  return diff === 0;
+}
+
 async function handlePublish(env: Env, request: Request): Promise<Response> {
-  if (!env.PUBLISH_SECRET || request.headers.get('x-publish-secret') !== env.PUBLISH_SECRET) {
+  if (!(await verifyPublishSecret(request.headers.get('x-publish-secret'), env.PUBLISH_SECRET))) {
     return json({ error: 'Forbidden' }, 403);
   }
 
@@ -366,15 +251,17 @@ export default {
 
       const match = pathname.match(/^\/api\/articles\/([^/]+)$/);
       if (match && request.method === 'GET') {
-        return await handleGet(env.DB, decodeURIComponent(match[1]));
+        let id: string;
+        try {
+          id = decodeURIComponent(match[1]);
+        } catch {
+          return json({ error: 'Invalid article id' }, 400);
+        }
+        return await handleGet(env.DB, id);
       }
 
       if (request.method === 'POST' && pathname === '/api/publish') {
         return await handlePublish(env, request);
-      }
-
-      if (request.method === 'POST' && pathname === '/api/publish-raw') {
-        return await handlePublishRaw(env, request);
       }
 
       return json({ error: 'Not found' }, 404);

@@ -2,20 +2,27 @@
  * 站点全局基础配置
  * 统一管理站点名称、描述、作者信息、社交外链、版权声明与页脚徽章
  */
-import type { icons } from "lucide-react";
-
-export type SideMenuIconName = keyof typeof icons | (string & {});
+export type SideMenuIconName =
+  | "ArrowUp"
+  | "House"
+  | "BookOpen"
+  | "MessageSquare"
+  | "Sparkles"
+  | "Search"
+  | "Info"
+  | "CircleUserRound"
+  | (string & {});
 
 export interface SideMenuItemConfig {
   id: string;
-  /** Lucide 图标名称（支持如 "ArrowUp" 或 "arrow-up"），由 SideButton 自动导入渲染 */
+  /** Lucide 图标名称（需在 SideButton.tsx 的 SIDE_MENU_ICONS 中注册） */
   icon: SideMenuIconName;
   labelZh: string;
   labelEn: string;
   /** 内部路由（如 "/moment"）或外部链接（如 "https://admin.sorrow.love"） */
   href?: string;
   /** 特殊内置行为 */
-  action?: "scrollToTop" | "aiChat";
+  action?: "scrollToTop";
   /** 自定义点击回调函数（可选） */
   onClick?: () => void;
 }
@@ -181,7 +188,6 @@ export const siteConfig: SiteConfig = {
       icon: "Sparkles",
       labelZh: "AI 助手",
       labelEn: "AI Assistant",
-      action: "aiChat",
       href: "/search",
     },
     {
@@ -209,18 +215,8 @@ export const siteConfig: SiteConfig = {
 };
 
 /**
- * 获取站点名称（优先读取全局环境注入，兜底读取 siteConfig）
+ * 获取站点名称
  */
 export function getSiteName(locale?: "zh-CN" | "en-US"): string {
-  const isZh = (locale || "zh-CN") === "zh-CN";
-  if (typeof window !== "undefined") {
-    const globalEnv = (window as any).__GLOBAL_ENV__;
-    if (isZh && globalEnv?.VITE_SITE_NAME) {
-      return globalEnv.VITE_SITE_NAME;
-    }
-    if (!isZh && globalEnv?.VITE_SITE_NAME_EN) {
-      return globalEnv.VITE_SITE_NAME_EN;
-    }
-  }
-  return isZh ? siteConfig.name.zh : siteConfig.name.en;
+  return (locale || "zh-CN") === "zh-CN" ? siteConfig.name.zh : siteConfig.name.en;
 }

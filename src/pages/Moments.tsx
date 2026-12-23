@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import styled from 'styled-components';
-import MainLayout from '../layouts/MainLayout';
+import Layout from '../Layout';
 import MomentList from '../components/moments/MomentList';
 import { useLocale } from '../i18n/useLocale';
 import { useMoments } from '../hooks/useMoments';
@@ -61,7 +61,7 @@ export default function Moments() {
   ];
 
   return (
-    <MainLayout>
+    <Layout>
       <MomentsPage className="moments-page">
         <header className="moment-header">
           <div className="moment-heading">
@@ -126,22 +126,14 @@ export default function Moments() {
           <MomentList moments={visibleMoments} activeTag={activeTag} onTagSelect={selectTagFromCard} />
         )}
       </MomentsPage>
-    </MainLayout>
+    </Layout>
   );
 }
 
-const MomentsPage = styled.main`
-  padding: 120px 20px 80px;
-  max-width: 720px;
-  margin: 0 auto;
-  min-height: 100vh;
-  min-height: 100svh;
+const MomentsPage = styled.div`
+  width: 100%;
   position: relative;
   z-index: 10;
-
-  @media (max-width: 40rem) {
-    padding: 100px 16px 60px;
-  }
 
   .moment-header {
     display: grid;
@@ -299,9 +291,6 @@ const MomentsPage = styled.main`
   @keyframes moment-spin { to { transform: rotate(360deg); } }
 
   @media (min-width: 62.5rem) {
-    max-width: 1080px;
-    padding-top: 104px;
-
     .moment-header {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: end;

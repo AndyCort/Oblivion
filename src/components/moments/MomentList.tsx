@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { MomentCard, MomentAvatar, MomentLocation } from "./MomentCard";
 import MomentArchive from "./MomentArchive";
@@ -13,7 +13,7 @@ import { parseMomentMusicUrl, resolveMomentTrack, type Track } from "../../api/m
 import { musicConfig } from "../../config/music";
 import { musicStore } from "../../stores/musicStore";
 import { readStorage, writeStorage } from "../../utils/storage";
-import { Heart, Share2, Check, Music2, Play, Loader2 } from "lucide-react";
+import { Heart, Share2, Check, Music2, Play, Loader2, Pin } from "lucide-react";
 
 const LIKED_KEY = (id: string) => `moment-liked:${id}`;
 const MAX_MEDIA = 9;
@@ -162,6 +162,9 @@ function FeedMoment({
 
   const content = getLocalizedField(moment.content, locale);
 
+  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(shareTimerRef.current), []);
+
   const handleShare = async () => {
     const text = `「${content}」 ${moment.date}${moment.location ? ` · ${moment.location}` : ""}`;
     try {
@@ -171,7 +174,8 @@ function FeedMoment({
       }
       await navigator.clipboard.writeText(text);
       setShared(true);
-      setTimeout(() => setShared(false), 1500);
+      clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = setTimeout(() => setShared(false), 1500);
     } catch {
       // 用户取消分享或复制失败，静默处理
     }
@@ -183,15 +187,21 @@ function FeedMoment({
   const time = moment.date.slice(11, 16);
 
   return (
-    <FeedCard className="moment-card" data-card={cardStyle} $index={index}>
+    <FeedCard className="moment-card" data-card={cardStyle} data-pinned={moment.pin ? "true" : undefined} $index={index}>
       <MomentAvatar size={44} />
 
       <div className="moment-body">
         <header className="moment-meta">
           <span className="moment-name">{siteConfig.author.name}</span>
+          {moment.pin && (
+            <span className="moment-pin">
+              <Pin size={12} aria-hidden="true" />
+              <span>{t("moments.pinned")}</span>
+            </span>
+          )}
           {moment.mood && <span className="moment-mood">{moment.mood}</span>}
           <time className="moment-time" dateTime={moment.date.replace(" ", "T")} title={moment.date}>
-            {time || moment.date}
+            {moment.pin ? moment.date : (time || moment.date)}
           </time>
         </header>
 
@@ -369,6 +379,23 @@ const FeedCard = styled(MomentCard)<{ $index: number }>`
     color: var(--text-1);
     font-size: var(--text-body);
     font-weight: var(--weight-strong);
+  }
+
+  &[data-pinned="true"] {
+    border-color: color-mix(in srgb, var(--main-color) 42%, transparent);
+  }
+
+  .moment-pin {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--main-color) 16%, transparent);
+    color: var(--main-color);
+    font-size: var(--text-caption);
+    font-weight: var(--weight-strong);
+    line-height: 1.6;
   }
 
   .moment-mood {

@@ -15,6 +15,7 @@ interface Props {
   cover?: string;
   slug: string;
   pinned?: boolean;
+  chars?: number;
 }
 
 export default function ArticleCard({
@@ -26,13 +27,12 @@ export default function ArticleCard({
   cover,
   slug,
   pinned,
+  chars,
 }: Props) {
   const { cardStyle } = useCardStyle();
   const { locale } = useLocale();
   const titleText = getLocalizedField(title, locale);
   const summaryText = getLocalizedField(summary, locale);
-
-  const coverUrl = cover || "var(--bg-color)";
 
   function formatDate(dateStr: string) {
     if (!dateStr) return "";
@@ -45,22 +45,22 @@ export default function ArticleCard({
   }
 
   function getReadingTime() {
-    const textLength = summaryText?.length || 500;
-    const time = Math.max(1, Math.ceil(textLength / 250));
+    const textLength = chars && chars > 0 ? chars : summaryText?.length || 300;
+    const time = Math.max(1, Math.round(textLength / 300));
     return locale === "zh-CN" ? `${time} 分钟阅读` : `${time} min read`;
   }
 
   return (
     <ArticleCardRoot className="article-card-tilt" data-tilt>
-      <Link to={`/articles/${slug}`} className="article-card" data-card={cardStyle}>
+      <Link to={`/articles/${encodeURIComponent(slug)}`} className="article-card" data-card={cardStyle}>
         <div className="card-cover">
           <div
             className="cover-image"
-            style={{
-              backgroundImage: coverUrl.startsWith("var(")
-                ? coverUrl
-                : `url(${coverUrl})`,
-            }}
+            style={
+              cover
+                ? { backgroundImage: `url(${cover})` }
+                : { backgroundColor: "var(--bg-2)" }
+            }
           />
           <div className="meta-overlay left">
             <span className="meta-item">
@@ -125,7 +125,7 @@ const ArticleCardRoot = styled.div`
     flex-direction: row;
     overflow: hidden;
     cursor: pointer;
-    transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transition: transform 0.3s var(--ease-smooth), border-color 0.25s ease, box-shadow 0.25s ease;
     position: relative;
     width: 100%;
     height: 100%;
@@ -135,7 +135,7 @@ const ArticleCardRoot = styled.div`
     transform-style: preserve-3d;
 
     &:hover {
-      transform: scale(1.02);
+      transform: translateY(-3px);
 
       .cover-image {
         transform: scale(1.1);
@@ -286,8 +286,9 @@ const ArticleCardRoot = styled.div`
   .card-tag {
     padding: 6px 14px;
     font-size: var(--text-caption);
-    background: oklch(from var(--main-color) l c h / 0.1);
-    color: oklch(from var(--main-color) l c h);
+    background: var(--bg-2);
+    border: var(--border);
+    color: var(--text-1);
     border-radius: 100px;
     font-weight: var(--weight-regular);
     max-width: 100%;

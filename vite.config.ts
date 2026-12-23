@@ -13,7 +13,7 @@ function generateTheme(): Plugin {
       const deps = (config as unknown as { configFileDependencies?: string[] }).configFileDependencies;
       if (Array.isArray(deps)) {
         const filtered = deps.filter(
-          (file) => !file.includes('/src/config/theme') && !file.includes('/src/theme/')
+          (file) => !file.includes('/src/theme/')
         );
         deps.length = 0;
         deps.push(...filtered);
@@ -27,7 +27,7 @@ function generateTheme(): Plugin {
       }
     },
     async handleHotUpdate({ file, server }) {
-      if (file.includes('/src/config/theme') || file.includes('/src/theme/')) {
+      if (file.includes('/src/theme/')) {
         try {
           // 通过 Vite 的 ssrLoadModule 重新载入最新修改的配置与编译逻辑，突破 Node ESM 静态缓存
           const mod = await server.ssrLoadModule('/src/theme/build.ts');
@@ -79,20 +79,8 @@ function generateTheme(): Plugin {
   };
 }
 
-function reactDevtools(): Plugin | false {
-  if (process.env.REACT_DEVTOOLS !== '1') return false;
-  return {
-    name: 'react-devtools',
-    apply: 'serve',
-    transformIndexHtml() {
-      return [{ tag: 'script', attrs: { src: 'http://localhost:8097' }, injectTo: 'head-prepend' }];
-    },
-  };
-}
-
 export default defineConfig({
   plugins: [
-    reactDevtools(),
     react({
       babel: {
         plugins: [
@@ -109,8 +97,7 @@ export default defineConfig({
     generateTheme(),
   ],
   server: {
-    proxy: {
-      '/api': { target: 'http://localhost:3001', changeOrigin: true },
-    },
+    host: true,
+    allowedHosts: true,
   },
 });

@@ -1,4 +1,4 @@
-import { cardStyles, type ThemeTokens } from '../config/theme.config';
+import { cardStyles, type ThemeTokens } from './config';
 
 export type ThemeId = 'light' | 'system' | 'dark';
 export type EffectiveTheme = 'light' | 'dark';

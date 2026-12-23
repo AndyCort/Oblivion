@@ -13,6 +13,16 @@ function publicUrl(value: unknown): string | null {
   } catch { return null; }
 }
 
+function parsePinField(raw: unknown): boolean {
+  if (typeof raw === 'boolean') return raw;
+  if (typeof raw === 'number') return Number.isFinite(raw) && raw !== 0;
+  if (typeof raw === 'string') {
+    const normalized = raw.trim().toLowerCase();
+    return normalized === '1' || normalized === 'true';
+  }
+  return false;
+}
+
 /** Adapt the existing oblivion-moments articles table without changing its schema. */
 export function rowToMoment(row: Record<string, unknown>) {
   const time = Number(row.time);
@@ -50,6 +60,7 @@ export function rowToMoment(row: Record<string, unknown>) {
     mood: '',
     tags: Array.isArray(tags) ? tags.filter((tag): tag is string => typeof tag === 'string') : [],
     likes: 0,
+    pin: parsePinField(row.pin),
     media,
     music,
   };
@@ -57,7 +68,9 @@ export function rowToMoment(row: Record<string, unknown>) {
 
 export async function listMoments(db: D1Database) {
   const { results } = await db.prepare(
-    'SELECT time, content, media, tags, location, music FROM articles ORDER BY time DESC',
+    'SELECT time, content, media, tags, location, music, pin FROM articles ORDER BY pin DESC, time DESC',
   ).all<Record<string, unknown>>();
-  return results.map(rowToMoment);
+  return results
+    .map(rowToMoment)
+    .sort((a, b) => Number(b.pin) - Number(a.pin));
 }

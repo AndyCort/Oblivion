@@ -83,18 +83,18 @@
 }
 
 :root, :root[data-theme-style="glass"][data-theme="light"], :root[data-theme-style="glass"][data-mode="light"], [data-mode="light"][data-theme-style="glass"] {
-  --bg-0: oklch(0.965 0.012 330);
-  --bg-1: oklch(0.95 0.012 330 / 0.75);
-  --bg-2: oklch(0.93 0.02 330);
-  --bg-3: oklch(0.982 0.009 330);
-  --main-color: oklch(0.75 0.125 20);
-  --on-main: oklch(0.23 0.04 335);
-  --text-0: oklch(1 0 320);
-  --text-1: oklch(0.28 0.035 310);
-  --text-2: oklch(0.43 0.03 315);
-  --text-3: oklch(0.49 0.03 320);
-  --border: 1px solid oklch(0.50 0.055 325 / 0.24);
-  --box-shadow: 0 1px 0 oklch(1 0 0 / 0.72) inset, 0 8px 24px oklch(0.25 0.035 315 / 0.14);
+  --bg-0: oklch(0.96 0.014 335);
+  --bg-1: oklch(0.985 0.010 340 / 0.72);
+  --bg-2: oklch(0.99 0.008 340 / 0.56);
+  --bg-3: oklch(0.988 0.010 340 / 0.92);
+  --main-color: oklch(0.58 0.145 5);
+  --on-main: oklch(0.99 0.006 340);
+  --text-0: oklch(0.20 0.036 330);
+  --text-1: oklch(0.25 0.035 330);
+  --text-2: oklch(0.41 0.034 330);
+  --text-3: oklch(0.50 0.032 330);
+  --border: 1px solid oklch(0.62 0.055 340 / 0.28);
+  --box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.88), 0 10px 28px oklch(0.26 0.045 330 / 0.14);
   --home-bg: url('/src/assets/imgs/glass-bg.jpg');
   --home-bg-filter: oklch(0 0 0 / 0.65);
   --main-bg: var(--bg-0);
@@ -102,18 +102,18 @@
 }
 
 :root[data-theme="dark"], :root[data-mode="dark"], :root[data-theme-style="glass"][data-theme="dark"], :root[data-theme-style="glass"][data-mode="dark"], [data-mode="dark"][data-theme-style="glass"] {
-  --bg-0: oklch(0.16 0.018 310);
-  --bg-1: oklch(0.26 0.012 330 / 0.86);
-  --bg-2: oklch(0.30 0.032 315);
-  --bg-3: oklch(0.245 0.025 315);
-  --main-color: oklch(0.75 0.125 20);
-  --on-main: oklch(0.23 0.04 335);
-  --text-0: oklch(1 0 320);
-  --text-1: oklch(0.96 0.012 325);
-  --text-2: oklch(0.84 0.022 320);
-  --text-3: oklch(0.77 0.028 320);
-  --border: 1px solid oklch(0.80 0.05 330 / 0.22);
-  --box-shadow: 0 1px 0 oklch(0.90 0.025 325 / 0.08) inset, 0 8px 24px oklch(0.10 0.02 310 / 0.40);
+  --bg-0: oklch(0.16 0.020 310);
+  --bg-1: oklch(0.24 0.024 315 / 0.78);
+  --bg-2: oklch(0.30 0.030 315 / 0.62);
+  --bg-3: oklch(0.22 0.025 315 / 0.94);
+  --main-color: oklch(0.76 0.115 5);
+  --on-main: oklch(0.20 0.035 340);
+  --text-0: oklch(0.99 0.008 335);
+  --text-1: oklch(0.95 0.012 335);
+  --text-2: oklch(0.83 0.020 330);
+  --text-3: oklch(0.72 0.024 325);
+  --border: 1px solid oklch(0.84 0.045 335 / 0.20);
+  --box-shadow: inset 0 1px 0 oklch(0.95 0.025 340 / 0.14), 0 12px 30px oklch(0.08 0.02 310 / 0.52);
   --home-bg: url('/src/assets/imgs/glass-bg.jpg');
   --home-bg-filter: oklch(0 0 0 / 0.65);
   --main-bg: var(--bg-0);
@@ -126,9 +126,10 @@
       border: var(--border);
       box-shadow: var(--box-shadow);
       border-radius: var(--card-radius);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
       color: var(--text-1);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
     
 }
 
@@ -138,8 +139,8 @@
       background: var(--bg-1);
       border: var(--border);
       box-shadow: var(--box-shadow);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
     
 }
 
@@ -149,8 +150,8 @@
       background: var(--bg-1);
       border: var(--border);
       box-shadow: var(--box-shadow);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
       color: var(--text-1);
 
       &:hover:not(:disabled) {

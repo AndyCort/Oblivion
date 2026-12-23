@@ -1,26 +1,17 @@
-import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import ReactMarkdown, { type ExtraProps } from "react-markdown";
-import type { ComponentPropsWithoutRef } from "react";
 import styled, { keyframes } from "styled-components";
-import remarkGfm from "remark-gfm";
-import rehypeSlug from "rehype-slug";
-import rehypeHighlight from "rehype-highlight";
-import rehypeRaw from "rehype-raw";
-import "highlight.js/styles/atom-one-dark.css";
 
-import MainLayout from "../layouts/MainLayout";
+import Layout from "../Layout";
 import Toc from "../components/articles/Toc";
+import MarkdownBody from "../components/articles/MarkdownBody";
 
-import "../styles/markdown.css";
-
-import { fetchArticle, fetchArticles, type Article } from "../api/articles";
-import { parseHeadings } from "../api/mdArticles";
+import { fetchArticle, parseHeadings, type Article } from "../api/articles";
+import { useArticles } from "../hooks/useArticles";
 import { getLocalizedField } from "../i18n/utils";
 import { useLocale } from "../i18n/useLocale";
 import { useCardStyle } from "../stores/themeStore";
 import {
-  Copy,
   Check,
   Calendar,
   Tags,
@@ -34,81 +25,11 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-function extractCodeLanguage(children: ReactNode): string | null {
-  if (!isValidElement<{ className?: string }>(children)) return null;
-  const className = children.props?.className ?? "";
-  const match = className.match(/language-([a-zA-Z0-9_+-]+)/);
-  return match ? match[1].toUpperCase() : null;
-}
-
 function estimateReadingStats(text: string, chars?: number) {
   const charCount = chars ?? text.replace(/\s+/g, "").length;
   const minutes = Math.max(1, Math.round(charCount / 300));
   return { charCount, minutes };
 }
-
-const Pre = ({
-  children,
-  node: _node,
-  ...props
-}: ComponentPropsWithoutRef<"pre"> & ExtraProps) => {
-  const preRef = useRef<HTMLPreElement>(null);
-  const [copied, setCopied] = useState(false);
-  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-  useEffect(() => () => clearTimeout(copyTimer.current), []);
-
-  const handleCopy = async () => {
-    if (preRef.current) {
-      const text = preRef.current.innerText;
-      try {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        clearTimeout(copyTimer.current);
-        copyTimer.current = setTimeout(() => setCopied(false), 2000);
-      } catch (err) {
-        console.error("Failed to copy text", err);
-      }
-    }
-  };
-
-  const language = extractCodeLanguage(children);
-
-  return (
-    <div className="code-block-wrapper">
-      {language && <span className="code-lang-badge">{language}</span>}
-      <button
-        className={`copy-button ${copied ? "copied" : ""}`}
-        onClick={handleCopy}
-        aria-label="Copy code"
-        title={copied ? "Copied!" : "Copy code"}
-      >
-        {copied ? <Check size={16} /> : <Copy size={16} />}
-      </button>
-      <pre ref={preRef} {...props}>
-        {children}
-      </pre>
-    </div>
-  );
-};
-
-const Table = ({
-  node: _node,
-  ...props
-}: ComponentPropsWithoutRef<"table"> & ExtraProps) => {
-  const { locale } = useLocale();
-  return (
-    <div
-      className="table-scroll"
-      tabIndex={0}
-      role="region"
-      aria-label={locale === "zh-CN" ? "文章表格" : "Article table"}
-    >
-      <table {...props} />
-    </div>
-  );
-};
 
 export default function ArticleDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -117,7 +38,7 @@ export default function ArticleDetail() {
   const { locale, siteName } = useLocale();
 
   const [article, setArticle] = useState<Article | null>(null);
-  const [allArticles, setAllArticles] = useState<Article[]>([]);
+  const { articles: allArticles } = useArticles();
   const [loading, setLoading] = useState(true);
   const [linkCopied, setLinkCopied] = useState(false);
   const linkTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -144,16 +65,6 @@ export default function ArticleDetail() {
   }, [slug]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchArticles(controller.signal)
-      .then((list) => {
-        if (!controller.signal.aborted) setAllArticles(list);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
     if (!loading && !article && slug) {
       navigate("/articles");
     }
@@ -163,8 +74,8 @@ export default function ArticleDetail() {
   const titleText = article ? getLocalizedField(article.title, locale) : "";
 
   useEffect(() => {
-    document.title = `${titleText || "文章"} — ${siteName}`;
-  }, [titleText, siteName]);
+    document.title = `${titleText || (locale === "zh-CN" ? "文章" : "Article")} — ${siteName}`;
+  }, [titleText, locale, siteName]);
 
   const { prevArticle, nextArticle } = useMemo(() => {
     if (!article || allArticles.length === 0) {
@@ -197,7 +108,7 @@ export default function ArticleDetail() {
 
   if (loading) {
     return (
-      <MainLayout>
+      <Layout>
         <DetailArticle data-card={cardStyle} aria-busy="true">
           <SkeletonGroup>
             <SkeletonBlock style={{ width: "110px", height: "34px", borderRadius: "9999px", marginBottom: "24px" }} />
@@ -211,7 +122,7 @@ export default function ArticleDetail() {
             <SkeletonBlock style={{ width: "68%", height: "18px" }} />
           </SkeletonGroup>
         </DetailArticle>
-      </MainLayout>
+      </Layout>
     );
   }
 
@@ -236,7 +147,7 @@ export default function ArticleDetail() {
   }));
 
   return (
-    <MainLayout>
+    <Layout>
       <DetailArticle data-card={cardStyle}>
         <div className="article-top-bar">
           <Link to="/articles" className="back-button" data-button={cardStyle}>
@@ -331,13 +242,7 @@ export default function ArticleDetail() {
             {article.Content ? (
               <article.Content />
             ) : (
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                rehypePlugins={[rehypeRaw, rehypeSlug, rehypeHighlight]}
-                components={{ pre: Pre, table: Table }}
-              >
-                {contentText as string}
-              </ReactMarkdown>
+              <MarkdownBody content={contentText as string} />
             )}
           </div>
         </div>
@@ -421,7 +326,7 @@ export default function ArticleDetail() {
       </DetailArticle>
 
       <Toc headings={headings} />
-    </MainLayout>
+    </Layout>
   );
 }
 
@@ -462,8 +367,8 @@ const articleFadeIn = keyframes`
 `;
 
 const DetailArticle = styled.article`
-  width: var(--content-width);
-  margin: 100px auto 60px;
+  width: 100%;
+  box-sizing: border-box;
   padding: 40px 30px;
   color: var(--text-1);
   animation: ${articleFadeIn} 0.35s ease-out both;
@@ -473,7 +378,6 @@ const DetailArticle = styled.article`
   }
 
   @media (max-width: 48rem) {
-    margin: 80px 16px 40px;
     padding: 24px 18px;
   }
 

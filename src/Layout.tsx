@@ -1,9 +1,9 @@
 import React from "react";
 import styled from "styled-components";
-import ScrollProgress from "../components/layout/ScrollProgress";
-import Background from "../components/layout/Background";
-import SideButton from "../components/layout/SideButton";
-import Footer from "../components/layout/Footer";
+import ScrollProgress from "./components/layout/ScrollProgress";
+import Background from "./components/layout/Background";
+import SideButton from "./components/layout/SideButton";
+import Footer from "./components/layout/Footer";
 
 interface Props {
   children: React.ReactNode;
@@ -11,7 +11,7 @@ interface Props {
   hideFooter?: boolean;
 }
 
-export default function MainLayout({ children, hero, hideFooter }: Props) {
+export default function Layout({ children, hero, hideFooter }: Props) {
   return (
     <>
       <ScrollProgress />
@@ -20,7 +20,7 @@ export default function MainLayout({ children, hero, hideFooter }: Props) {
       <AppWrapper>
         {hero && <HeroWrapper>{hero}</HeroWrapper>}
         <MainContent id="main-content" tabIndex={-1} $hasHero={Boolean(hero)}>
-          {children}
+          {hero ? children : <PageBounds>{children}</PageBounds>}
         </MainContent>
         {!hideFooter && <Footer />}
       </AppWrapper>
@@ -64,7 +64,24 @@ const MainContent = styled.main<{ $hasHero?: boolean }>`
   min-height: 100vh;
   min-height: 100svh;
   flex-grow: 1;
+  display: flex;
+  flex-direction: column;
   overflow: clip;
   background: transparent;
   box-shadow: none;
+`;
+
+const PageBounds = styled.div`
+  width: var(--content-width);
+  margin: 0 auto;
+  padding: 120px 0 80px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: transparent;
+
+  @media (max-width: 48rem) {
+    padding: 96px 0 60px;
+  }
 `;

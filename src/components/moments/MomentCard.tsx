@@ -25,6 +25,8 @@ export const MomentCard = styled.article`
     flex-shrink: 0;
     border-radius: 50%;
     object-fit: cover;
+    border: var(--border);
+    box-shadow: 0 2px 8px oklch(0.2 0.03 330 / 0.12);
   }
 
   .moment-content {

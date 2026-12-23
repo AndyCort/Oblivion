@@ -1,14 +1,19 @@
 import styled from "styled-components";
 import { useLocale } from "../../i18n/useLocale";
 import { siteConfig } from "../../config/site";
+import { useCardStyle } from "../../stores/themeStore";
 
 export default function Footer({
   transparent = false,
 }: { transparent?: boolean } = {}) {
   const { siteName } = useLocale();
+  const { cardStyle } = useCardStyle();
   return (
     <SiteFooter className="site-footer" $transparent={transparent}>
-      <div className="footer-container">
+      <div
+        className="footer-container"
+        data-card={cardStyle === "glass" ? "glass" : undefined}
+      >
         <p className="footer-text">
           © {siteConfig.copyright.startYear} ~ {new Date().getFullYear()}{" "}
           {siteName} · All Rights Reserved
@@ -87,7 +92,10 @@ const SiteFooter = styled.footer<{ $transparent?: boolean }>`
     flex-direction: column;
     min-width: 0;
     border-radius: var(--card-radius);
-    background: var(--footer-bg);
+
+    &:not([data-card]) {
+      background: var(--footer-bg);
+    }
   }
 
   .footer-text {

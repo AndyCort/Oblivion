@@ -8,7 +8,7 @@ import React, {
 import styled from "styled-components";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useTheme, useCardStyle } from "../../stores/themeStore";
-import { THEME_OPTIONS, CARD_STYLES } from "../../config/theme";
+import { THEME_OPTIONS, CARD_STYLES } from "../../theme/options";
 import { resolveTokens, toCssVariables } from "../../theme/model";
 import { Palette, Check } from "lucide-react";
 import { useLocale } from "../../i18n/useLocale";

@@ -97,6 +97,7 @@
         "morePhotos": "还有 {count} 项未显示",
         "statPosts": "动态",
         "statPhotos": "照片",
-        "statTags": "标签"
+        "statTags": "标签",
+        "pinned": "置顶"
     }
 }

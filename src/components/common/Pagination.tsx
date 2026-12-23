@@ -46,11 +46,14 @@ export default function Pagination({
   onPageChange,
 }: Props) {
   const { cardStyle } = useCardStyle();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   if (totalPages <= 1) return null;
 
   return (
-    <PaginationRoot className="pagination-root" aria-label="Pagination">
+    <PaginationRoot
+      className="pagination-root"
+      aria-label={locale === "zh-CN" ? "分页导航" : "Pagination"}
+    >
       <button
         type="button"
         className="pagination-btn"
@@ -71,6 +74,7 @@ export default function Pagination({
             data-button={p !== "..." ? cardStyle : undefined}
             data-shape={p !== "..." ? "circle" : undefined}
             data-active={p === currentPage ? "true" : undefined}
+            aria-current={p === currentPage ? "page" : undefined}
             data-ellipsis={p === "..." ? "true" : undefined}
             disabled={p === "..."}
             onClick={() => p !== "..." && onPageChange(p as number)}
@@ -166,6 +170,7 @@ const PaginationRoot = styled.nav`
     align-items: center;
     justify-content: center;
     font-size: var(--text-meta);
+    font-variant-numeric: tabular-nums;
     padding: 0;
     box-sizing: border-box;
 
@@ -178,8 +183,10 @@ const PaginationRoot = styled.nav`
     }
 
     &[data-active="true"] {
-      color: var(--main-color) !important;
+      background: var(--main-color) !important;
+      color: var(--on-main) !important;
       border-color: var(--main-color) !important;
+      font-weight: var(--weight-strong);
     }
 
     &:hover:not(:disabled):not([data-active="true"]):not(

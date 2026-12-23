@@ -21,12 +21,9 @@ workers/content/.dev.vars
 # wrangler 本地模拟数据（miniflare 状态）
 workers/content/.wrangler/
 
-# Astro / Vite cache
-.astro/
+# Vite cache
 vite.config.js
 
-# Obsidian
-.obsidian/
-.smart-env/
-.space/
-.markemd/
+# Local AI / design tool state
+.artideck/
+.stitch/

@@ -87,8 +87,6 @@ export const defaultDark: ThemeTokens = {
 export type StylePreset = {
   id: string;
   label: { zh: string; en: string };
-  /** 首页背景视频（可选，优先于首页背景图） */
-  video?: string;
   /**
    * 组件样式字典：键为组件名 (如 card, button, navbar 等)，值为该组件在该主题下的 CSS 样式。
    * 系统会自动编译为 [data-组件名="主题名"] 和 :root[data-theme-style="主题名"] [data-组件名]

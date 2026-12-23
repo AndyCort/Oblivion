@@ -1,4 +1,4 @@
-import { CONTENT_API_BASE } from './mdArticles';
+import { CONTENT_API_BASE } from './client';
 
 export interface Moment {
   id: string;
@@ -9,6 +9,7 @@ export interface Moment {
   tags: string[];
   /** The database has no like counter; likes are kept on this device. */
   likes: number;
+  pin?: boolean;
   media: { type: 'image' | 'video'; url: string }[];
   music: { title: string; artist: string; url: string } | null;
 }

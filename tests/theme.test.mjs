@@ -3,20 +3,20 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { typescriptUrl, moduleUrl } from './load-typescript.mjs';
 
-const tokensUrl = await typescriptUrl('../src/config/themes/tokens.ts');
-const presetImports = { './themes/tokens': tokensUrl };
+const tokensUrl = await typescriptUrl('../src/theme/presets/tokens.ts');
+const presetImports = { './presets/tokens': tokensUrl };
 for (const name of ['base', 'glass', 'flat']) {
-  presetImports[`./themes/${name}`] = await typescriptUrl(`../src/config/themes/${name}.ts`, { './tokens': tokensUrl });
+  presetImports[`./presets/${name}`] = await typescriptUrl(`../src/theme/presets/${name}.ts`, { './tokens': tokensUrl });
 }
-const configUrl = await typescriptUrl('../src/config/theme.config.ts', presetImports);
-const modelUrl = await typescriptUrl('../src/theme/model.ts', { '../config/theme.config': configUrl });
+const configUrl = await typescriptUrl('../src/theme/config.ts', presetImports);
+const modelUrl = await typescriptUrl('../src/theme/model.ts', { './config': configUrl });
 const domUrl = await typescriptUrl('../src/theme/dom.ts');
 const model = await import(modelUrl);
 const { cardStyles } = await import(configUrl);
-const validateUrl = await typescriptUrl('../src/theme/validate.ts', { '../config/theme.config': configUrl });
+const validateUrl = await typescriptUrl('../src/theme/validate.ts', { './config': configUrl });
 const { validatePresets } = await import(validateUrl);
 const build = await import(await typescriptUrl('../src/theme/build.ts', {
-  '../config/theme.config': configUrl, './model': modelUrl, './dom': domUrl, './validate': validateUrl,
+  './config': configUrl, './model': modelUrl, './dom': domUrl, './validate': validateUrl,
 }));
 function browser(saved = {}, blocked = false) {
   const attributes = {};

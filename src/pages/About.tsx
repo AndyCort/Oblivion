@@ -1,6 +1,7 @@
 import React from "react";
 import styled from "styled-components";
-import MainLayout from "../layouts/MainLayout";
+import Layout from "../Layout";
+import { siteConfig } from "../config/site";
 import { useLocale } from "../i18n/useLocale";
 import { useCardStyle } from "../stores/themeStore";
 
@@ -10,32 +11,30 @@ export default function About() {
 
   React.useEffect(() => {
     document.title = `${locale === "zh-CN" ? "关于" : "About"} — ${siteName}`;
-  }, [siteName]);
+  }, [locale, siteName]);
+
+  const rawBio = locale === "zh-CN"
+    ? siteConfig.author.bio?.zh
+    : siteConfig.author.bio?.en;
+  const bio = (rawBio || "").replace(/\$\{siteName\}/g, siteName);
 
   return (
-    <MainLayout>
+    <Layout>
       <AboutPage>
         <div className="about-content" data-card={cardStyle}>
           <h1 className="about-title">
             {locale === "zh-CN" ? "关于" : "About"}
           </h1>
-          <p className="about-bio">
-            {locale === "zh-CN"
-              ? `你好！我是个热爱探索与创造的开发者${siteName}。我是一个喜欢把自己并不存在的想法做出来的人。`
-              : "Hello! "}
-          </p>
+          <p className="about-bio">{bio}</p>
         </div>
       </AboutPage>
-    </MainLayout>
+    </Layout>
   );
 }
 
-const AboutPage = styled.main`
-  padding: 120px 20px 60px;
-  max-width: 800px;
-  margin: 0 auto;
-  min-height: 100vh;
-  min-height: 100svh;
+const AboutPage = styled.div`
+  width: 100%;
+  flex: 1;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -43,6 +42,7 @@ const AboutPage = styled.main`
   z-index: 10;
 
   .about-content {
+    width: 100%;
     padding: 48px 40px;
     text-align: center;
 

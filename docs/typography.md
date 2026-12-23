@@ -1,6 +1,6 @@
 # 字体与响应式排版
 
-`src/styles/typography.css` 是字体、字号、字重、行高的唯一配置入口；五套视觉主题共用。组件通过语义变量引用，不在主题配置中覆盖字号。
+`src/styles/typography.css` 是字体、字号、字重、行高的唯一配置入口；三套视觉主题共用。组件通过语义变量引用，不在主题配置中覆盖字号。
 
 ## 字体和字重
 
@@ -47,16 +47,8 @@ Markdown H1 为 24–28px，H2 为 22–24px，H3 为 20px，H4–H6 为 18px。
 
 Nunito、Outfit 和文楷来自锁定版本的 npm 字体包，由 Vite 输出同源资源。文楷按 Regular / Bold 引入，保留 `unicode-range` 分片，浏览器按实际字符加载。各字体使用 `font-display: swap`。相关许可随构建发布在 `/fonts/licenses/`。
 
-站名使用 `TianTianQuan-brand.woff2` 子集，原始 TTF 保留为生成源，不进入生产构建。修改 `src/config/site.ts` 的 `name` 后重新生成：
-
-```sh
-python3 -m venv /tmp/oblivion-font-tools
-/tmp/oblivion-font-tools/bin/python -m pip install 'fonttools[woff]'
-FONTTOOLS_PYTHON=/tmp/oblivion-font-tools/bin/python npm run fonts:brand
-```
-
-生成脚本直接读取中英文站名。提交生成的 WOFF2 即可，日常开发和生产构建不需要 Python。站名出现未包含的字符时使用正文回退字体。
+站名使用预生成的 `src/assets/fonts/TianTianQuan-brand.woff2` 子集，仓库不再保留原始 TTF 与裁剪脚本。如日后修改 `src/config/site.ts` 的 `name` 并需要补字，可使用 `fontTools.subset` 对原字体重新生成 WOFF2 子集替换即可。站名出现未包含的字符时使用正文回退字体。
 
 ## 验收
 
-运行 `npm run typecheck` 和 `npm run build`。视觉检查覆盖中英文、深浅色、五套主题，以及 320 / 360 / 390 / 480 / 768 / 1024 / 1280 / 1440px 的代表性视口。检查窗口连续缩放、200% 页面缩放、长标题、菜单、输入框、表格与代码块，确认文字可读、控件没有重叠、页面没有意外横向溢出。
+运行 `npm run typecheck` 和 `npm run build`。视觉检查覆盖中英文、深浅色、三套主题，以及 320 / 360 / 390 / 480 / 768 / 1024 / 1280 / 1440px 的代表性视口。检查窗口连续缩放、200% 页面缩放、长标题、菜单、输入框、表格与代码块，确认文字可读、控件没有重叠、页面没有意外横向溢出。

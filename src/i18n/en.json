@@ -97,6 +97,7 @@
         "morePhotos": "{count} more not shown",
         "statPosts": "Posts",
         "statPhotos": "Photos",
-        "statTags": "Tags"
+        "statTags": "Tags",
+        "pinned": "Pinned"
     }
 }

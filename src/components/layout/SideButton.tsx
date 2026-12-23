@@ -8,26 +8,46 @@ import {
   type MotionValue,
 } from "framer-motion";
 import styled from "styled-components";
-import { Settings, CircleHelp, icons, type LucideIcon } from "lucide-react";
+import {
+  ArrowUp,
+  BookOpen,
+  CircleHelp,
+  CircleUserRound,
+  House,
+  Info,
+  MessageSquare,
+  Search,
+  Settings,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useLocale } from "../../i18n/useLocale";
 import { useCardStyle } from "../../stores/themeStore";
 import { siteConfig, type SideMenuItemConfig } from "../../config/site";
 
+const SIDE_MENU_ICONS: Record<string, LucideIcon> = {
+  ArrowUp,
+  BookOpen,
+  CircleUserRound,
+  House,
+  Info,
+  MessageSquare,
+  Search,
+  Sparkles,
+};
+
 function resolveLucideIcon(name: string): LucideIcon {
   const trimmed = name.trim();
-  if (trimmed in icons) {
-    return icons[trimmed as keyof typeof icons];
+  if (trimmed in SIDE_MENU_ICONS) {
+    return SIDE_MENU_ICONS[trimmed];
   }
   const pascal = trimmed
     .replace(/[-_\s]+(.)?/g, (_, ch: string | undefined) =>
       ch ? ch.toUpperCase() : "",
     )
     .replace(/^(.)/, (ch) => ch.toUpperCase());
-  if (pascal in icons) {
-    return icons[pascal as keyof typeof icons];
-  }
-  return CircleHelp;
+  return SIDE_MENU_ICONS[pascal] ?? CircleHelp;
 }
 
 function getArcVisibility(angle: number): number {
@@ -37,15 +57,11 @@ function getArcVisibility(angle: number): number {
   return 0;
 }
 
-interface SideButtonProps {
-  onAiChatClick?: () => void;
-}
-
 interface MenuItem extends SideMenuItemConfig {
   onClick: () => void;
 }
 
-const SideButton: React.FC<SideButtonProps> = ({ onAiChatClick }) => {
+const SideButton: React.FC = () => {
   const { cardStyle } = useCardStyle();
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
@@ -55,6 +71,8 @@ const SideButton: React.FC<SideButtonProps> = ({ onAiChatClick }) => {
   const isHome = location.pathname === "/";
   const radius = 105;
   const isDraggingRef = useRef(false);
+  const dragResetTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(dragResetTimerRef.current), []);
 
   const handleItemClick = (item: SideMenuItemConfig) => {
     if (isDraggingRef.current) return;
@@ -62,9 +80,6 @@ const SideButton: React.FC<SideButtonProps> = ({ onAiChatClick }) => {
       item.onClick();
     } else if (item.action === "scrollToTop") {
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (item.action === "aiChat") {
-      if (onAiChatClick) onAiChatClick();
-      else if (item.href) navigate(item.href);
     } else if (item.href) {
       if (/^https?:\/\//i.test(item.href)) {
         window.open(item.href, "_blank", "noopener,noreferrer");
@@ -99,7 +114,7 @@ const SideButton: React.FC<SideButtonProps> = ({ onAiChatClick }) => {
     return () => controls.stop();
   }, [isOpen, openProgress]);
 
-  const handlePan = (_: any, info: PanInfo) => {
+  const handlePan = (_: PointerEvent | MouseEvent | TouchEvent, info: PanInfo) => {
     if (!canScroll) return;
     if (Math.hypot(info.offset.x, info.offset.y) > 4) {
       isDraggingRef.current = true;
@@ -109,7 +124,8 @@ const SideButton: React.FC<SideButtonProps> = ({ onAiChatClick }) => {
   };
 
   const handlePanEnd = () => {
-    setTimeout(() => {
+    clearTimeout(dragResetTimerRef.current);
+    dragResetTimerRef.current = setTimeout(() => {
       isDraggingRef.current = false;
     }, 50);
   };
@@ -202,7 +218,7 @@ interface MovingItemProps {
   canScroll: boolean;
   totalSpan: number;
   locale: string;
-  onPan: (_: any, info: PanInfo) => void;
+  onPan: (_: PointerEvent | MouseEvent | TouchEvent, info: PanInfo) => void;
   onPanEnd: () => void;
   onClick: () => void;
 }

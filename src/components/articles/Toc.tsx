@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { List } from 'lucide-react';
+import { useLocale } from '../../i18n/useLocale';
 import { useCardStyle } from '../../stores/themeStore';
 
 interface TocItem {
@@ -15,8 +16,10 @@ interface Props {
 
 export default function Toc({ headings = [] }: Props) {
   const { cardStyle } = useCardStyle();
+  const { locale } = useLocale();
   const [activeId, setActiveId] = useState<string>('');
   const [isOpen, setIsOpen] = useState(false);
+  const tocTitle = locale === 'zh-CN' ? '目录' : 'Contents';
 
   useEffect(() => {
     if (headings.length === 0) return;
@@ -53,8 +56,8 @@ export default function Toc({ headings = [] }: Props) {
 
   return (
     <TocWrapper className="toc-root">
-      <nav className="toc-sidebar" aria-label="Table of Contents" data-card={cardStyle}>
-        <h3 className="toc-sidebar-title">目录</h3>
+      <nav className="toc-sidebar" aria-label={tocTitle} data-card={cardStyle}>
+        <h3 className="toc-sidebar-title">{tocTitle}</h3>
         <ul className="toc-list">
           {headings.map((h) => (
             <li key={h.id}>
@@ -80,7 +83,7 @@ export default function Toc({ headings = [] }: Props) {
         className="toc-fab"
         data-button={cardStyle}
         data-shape="circle"
-        aria-label="Table of Contents"
+        aria-label={tocTitle}
         onClick={() => setIsOpen(true)}
       >
         <List size={18} />
@@ -92,7 +95,7 @@ export default function Toc({ headings = [] }: Props) {
       >
         <div className="toc-bottom-sheet">
           <div className="sheet-handle" />
-          <h4 className="sheet-title">目录</h4>
+          <h4 className="sheet-title">{tocTitle}</h4>
           {headings.map((h) => (
             <a
               key={h.id}

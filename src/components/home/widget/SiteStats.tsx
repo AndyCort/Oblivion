@@ -18,12 +18,12 @@ export function SiteStats({ className, "data-card": customCard }: { className?: 
   const { cardStyle } = useCardStyle();
   const { moments } = useMoments();
   const { t } = useLocale();
-  const { articles: mdArticles } = useArticles();
+  const { articles } = useArticles();
   const stats = [
     {
       icon: Newspaper,
       label: t("home.stats.articles"),
-      value: mdArticles.length,
+      value: articles.length,
     },
     { icon: Camera, label: t("home.stats.moments"), value: moments.length },
     { icon: Timer, label: t("home.stats.days"), value: daysSinceLaunch() },
@@ -74,9 +74,14 @@ const Widget = styled.div`
     align-items: center;
     flex-wrap: nowrap;
     white-space: nowrap;
-    gap: clamp(3px, 1vw, 8px);
-    margin-top: clamp(4px, 1.4vw, 14px);
+    gap: clamp(4px, 1vw, 8px);
+    margin-top: clamp(4px, 1.1vw, 10px);
+    padding: clamp(4px, 0.8vw, 8px) clamp(6px, 1vw, 12px);
+    border-radius: 12px;
+    background: var(--bg-2);
+    border: var(--border);
     color: var(--text-2);
+    min-width: 0;
 
     svg {
       color: var(--main-color);

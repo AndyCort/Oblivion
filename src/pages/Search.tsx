@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import styled from 'styled-components';
-import MainLayout from '../layouts/MainLayout';
+import Layout from '../Layout';
 import ArticleCard from '../components/articles/ArticleCard';
 
 import { useArticles } from '../hooks/useArticles';
@@ -9,7 +9,7 @@ import { useLocale } from '../i18n/useLocale';
 import { getLocalizedField } from '../i18n/utils';
 import { useCardStyle } from '../stores/themeStore';
 import Pagination from '../components/common/Pagination';
-import { Search as SearchIcon, FolderOpen } from 'lucide-react';
+import { Search as SearchIcon, FolderOpen, RefreshCw } from 'lucide-react';
 
 export default function Search() {
   const { cardStyle } = useCardStyle();
@@ -17,10 +17,10 @@ export default function Search() {
   const [searchParams] = useSearchParams();
   const query = searchParams.get('s') || '';
 
-  const { articles: mdArticles, loading } = useArticles();
+  const { articles: remoteArticles, loading, error, retry } = useArticles();
 
   const articles = useMemo(() => {
-    return mdArticles.map((a) => ({
+    return remoteArticles.map((a) => ({
       slug: a.id,
       title: a.title,
       summary: a.summary,
@@ -28,8 +28,9 @@ export default function Search() {
       date: a.date,
       tags: a.tags || [],
       cover: a.cover || a.featuredImage,
+      chars: a.chars,
     }));
-  }, [mdArticles]);
+  }, [remoteArticles]);
 
   const filteredArticles = useMemo(() => {
     if (!query.trim()) return [];
@@ -63,7 +64,7 @@ export default function Search() {
   }, [locale, siteName]);
 
   return (
-    <MainLayout>
+    <Layout>
       <SearchPageContainer>
         <header className="search-header" data-card={cardStyle}>
           <div className="header-content">
@@ -79,6 +80,14 @@ export default function Search() {
         <section className="articles-section">
           {loading ? (
             <p role="status">{locale === "zh-CN" ? "加载中…" : "Loading…"}</p>
+          ) : error ? (
+            <div className="empty-state" data-card={cardStyle} role="alert">
+              <h3>{locale === "zh-CN" ? "文章加载失败" : "Failed to load articles"}</h3>
+              <button type="button" className="retry-btn" data-button={cardStyle} onClick={() => void retry()}>
+                <RefreshCw size={15} aria-hidden="true" />
+                <span>{locale === "zh-CN" ? "重试" : "Retry"}</span>
+              </button>
+            </div>
           ) : query.trim() === '' ? (
             <div className="empty-state" data-card={cardStyle}>
               <div className="empty-icon"><SearchIcon size={48} /></div>
@@ -96,6 +105,7 @@ export default function Search() {
                     tags={article.tags}
                     cover={article.cover}
                     slug={article.slug}
+                    chars={article.chars}
                   />
                 </div>
               ))}
@@ -110,16 +120,13 @@ export default function Search() {
           <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={handlePageChange} />
         </section>
       </SearchPageContainer>
-    </MainLayout>
+    </Layout>
   );
 }
 
 // Styled Components
-const SearchPageContainer = styled.main`
-  width: var(--content-width);
-  margin: 0 auto;
-  padding: 120px 0 80px;
-  min-height: 100vh;
+const SearchPageContainer = styled.div`
+  width: 100%;
   box-sizing: border-box;
 
   .search-header {
@@ -175,10 +182,19 @@ const SearchPageContainer = styled.main`
       font-size: var(--text-section);
       margin-bottom: 8px;
     }
+
+    .retry-btn {
+      margin-top: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      font-size: var(--text-meta);
+      cursor: pointer;
+    }
   }
 
   @media (max-width: 48rem) {
-    padding: 90px 0 60px;
     .search-header {
       padding: 32px 20px;
     }

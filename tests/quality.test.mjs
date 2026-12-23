@@ -3,13 +3,12 @@ import assert from 'node:assert/strict';
 import { typescriptUrl, moduleUrl } from './load-typescript.mjs';
 
 const validationUrl = await typescriptUrl('../workers/content/src/validation.ts');
-const { validatePublish, validatePublishRaw } = await import(validationUrl);
+const { validatePublish } = await import(validationUrl);
 const momentsUrl = await typescriptUrl('../workers/content/src/moments.ts', { './validation': validationUrl });
 const { rowToMoment } = await import(momentsUrl);
 const { default: worker } = await import(await typescriptUrl('../workers/content/src/index.ts', {
   './validation': validationUrl,
   './moments': momentsUrl,
-  yaml: import.meta.resolve('yaml'),
   'cloudflare:workers': moduleUrl('export const cache = { purge: async () => ({ success: true }) };'),
 }));
 
@@ -24,30 +23,15 @@ for (const body of [null, [], {}, { articles: [null] }, { articles: [{ id: '' }]
   });
 }
 
-test('raw publishing rejects invalid files, duplicate paths and conflicting deletions', async () => {
-  const file = { path: 'hello.md', content: '# Hello' };
-  for (const body of [null, {}, { files: [null] }, { files: [{ path: 'image.png', content: '' }] },
-    { files: [file, file] }, { files: [file], fullSync: 'false' },
-    { files: [file], deletedPaths: ['hello.md'] }]) {
-    assert.equal(validatePublishRaw(body), false);
-    const response = await worker.fetch(new Request('https://example.test/api/publish-raw', {
-      method: 'POST', headers: { 'x-publish-secret': 'test' }, body: JSON.stringify(body),
-    }), { PUBLISH_SECRET: 'test', DB: { prepare() { assert.fail('Unexpected database mutation'); } } });
-    assert.equal(response.status, 400);
-  }
-});
-
-test('publication accepts valid full and incremental payloads', () => {
+test('publication accepts valid structured payloads', () => {
   assert.equal(validatePublish({ articles: [{ id: 'a' }], activeIds: ['a', 'b'] }), true);
-  assert.equal(validatePublishRaw({ files: [{ path: '文章.md', content: '' }], fullSync: false }), true);
-  assert.equal(validatePublishRaw({ files: [], deletedPaths: ['removed.md'], fullSync: false }), true);
 });
 
-test('empty raw publication is a no-op', async () => {
+test('removed raw publication endpoint returns 404', async () => {
   const response = await worker.fetch(new Request('https://example.test/api/publish-raw', {
     method: 'POST', headers: { 'x-publish-secret': 'test' }, body: '{"files":[]}',
   }), { PUBLISH_SECRET: 'test' });
-  assert.deepEqual(await response.json(), { ok: true, published: 0, deleted: 0 });
+  assert.equal(response.status, 404);
 });
 
 test('publication still requires authorization', async () => {
@@ -55,17 +39,32 @@ test('publication still requires authorization', async () => {
     method: 'POST', body: '{"articles":[]}',
   }), { PUBLISH_SECRET: 'test' });
   assert.equal(response.status, 403);
+  const wrongSecret = await worker.fetch(new Request('https://example.test/api/publish', {
+    method: 'POST', headers: { 'x-publish-secret': 'wrong' }, body: '{"articles":[]}',
+  }), { PUBLISH_SECRET: 'test' });
+  assert.equal(wrongSecret.status, 403);
 });
 
-const remoteMock = moduleUrl(`
-  export const CONTENT_API_ENABLED = true;
-  export async function getRemoteArticles(signal) {
+test('malformed percent encoding in article id returns 400 instead of 500', async () => {
+  const response = await worker.fetch(new Request('https://example.test/api/articles/%E0%A4%A'), {
+    DB: { prepare() { assert.fail('Malformed id must not reach the database'); } },
+  });
+  assert.equal(response.status, 400);
+});
+
+const clientMock = moduleUrl(`
+  export const CONTENT_API_BASE = 'https://example.test';
+  export async function fetchContentJson(path, signal) {
     if (signal?.aborted) throw new Error('aborted');
-    return [];
+    if (path === '/api/articles') return { articles: [] };
+    const id = decodeURIComponent(path.replace('/api/articles/', ''));
+    return { id, title: id, date: '' };
   }
-  export async function getRemoteArticle(id) { return { id, title: id, date: '' }; }
 `);
-const articles = await import(await typescriptUrl('../src/api/articles.ts', { './mdArticles': remoteMock }));
+const articles = await import(await typescriptUrl('../src/api/articles.ts', {
+  './client': clientMock,
+  'github-slugger': import.meta.resolve('github-slugger'),
+}));
 
 test('empty remote article lists stay empty', async () => {
   assert.deepEqual(await articles.fetchArticles(), []);
@@ -94,36 +93,6 @@ test('blocked browser storage retains preferences in memory', async () => {
     if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
     else delete globalThis.localStorage;
   }
-});
-
-test('valid raw publication preserves IDs, parses metadata and retains non-language comments', async () => {
-  const writes = [];
-  const DB = {
-    prepare(sql) {
-      return {
-        async run() { return { meta: { changes: 0 } }; },
-        async all() {
-          return { results: sql.includes('source_path IS NOT NULL')
-            ? [{ id: 'stable-id', source_path: 'hello.md' }] : [{ id: 'stable-id' }] };
-        },
-        bind(...values) { return { values }; },
-      };
-    },
-    async batch(statements) {
-      writes.push(...statements.map((statement) => statement.values));
-      return statements.map(() => ({ meta: { changes: 1 } }));
-    },
-  };
-  const content = '---\ntitle: Hello\n---\n<!-- note -->Body stays here<!-- /note -->';
-  const response = await worker.fetch(new Request('https://example.test/api/publish-raw', {
-    method: 'POST', headers: { 'x-publish-secret': 'test' },
-    body: JSON.stringify({ files: [{ path: 'hello.md', content }] }),
-  }), { PUBLISH_SECRET: 'test', DB });
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, published: 1, deleted: 0 });
-  assert.equal(writes[0][0], 'stable-id');
-  assert.equal(writes[0][2], 'Hello');
-  assert.equal(writes[0][9], '<!-- note -->Body stays here<!-- /note -->');
 });
 
 test('public article responses never expose internal source paths', async () => {
@@ -158,9 +127,17 @@ test('D1 moments normalize timestamps, media, music and tags without exposing in
   assert.deepEqual(moment.media.map((item) => item.type), ['image', 'video']);
   assert.equal(moment.music.title, 'Song');
   assert.equal(moment.likes, 0);
+  assert.equal(moment.pin, false);
   assert.equal(moment.created_at, undefined);
   assert.equal(moment.updated_at, undefined);
   assert.equal(rowToMoment({ time: time / 1000 }).date, moment.date);
+  assert.equal(rowToMoment({ time, pin: 1 }).pin, true);
+  assert.equal(rowToMoment({ time, pin: '1' }).pin, true);
+  assert.equal(rowToMoment({ time, pin: 'true' }).pin, true);
+  assert.equal(rowToMoment({ time, pin: 'TRUE' }).pin, true);
+  assert.equal(rowToMoment({ time, pin: '0' }).pin, false);
+  assert.equal(rowToMoment({ time, pin: 0 }).pin, false);
+  assert.equal(rowToMoment({ time, pin: null }).pin, false);
 });
 
 test('malformed optional moment metadata remains safe to display', () => {
@@ -176,7 +153,7 @@ test('moments endpoint queries only the separate moments database and keeps empt
   const response = await worker.fetch(new Request('https://example.test/api/moments'), {
     DB: { prepare() { assert.fail('Moments must never query the article database'); } },
     MOMENTS_DB: { prepare(sql) {
-      assert.match(sql, /^SELECT time, content, media, tags, location, music FROM articles ORDER BY time DESC$/);
+      assert.match(sql, /^SELECT time, content, media, tags, location, music, pin FROM articles ORDER BY pin DESC, time DESC$/);
       return { async all() { return { results: [] }; } };
     } },
   });
@@ -199,7 +176,7 @@ test('moments endpoint returns normalized database records', async () => {
 
 test('moment client preserves empty results, reports failures and forwards cancellation', async () => {
   const api = await import(await typescriptUrl('../src/api/moments.ts', {
-    './mdArticles': moduleUrl('export const CONTENT_API_BASE = "https://example.test";'),
+    './client': moduleUrl('export const CONTENT_API_BASE = "https://example.test";'),
   }));
   const originalFetch = globalThis.fetch;
   const controller = new AbortController();

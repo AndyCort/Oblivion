@@ -6,7 +6,12 @@ import { useState, useEffect, useCallback } from 'react';
  */
 export default function Loader() {
   const [isInitialLoad, setIsInitialLoad] = useState(() => {
-    return !readStorage('hasLoaded', 'sessionStorage');
+    if (readStorage('hasLoaded', 'sessionStorage')) return false;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      writeStorage('hasLoaded', 'true', 'sessionStorage');
+      return false;
+    }
+    return true;
   });
 
   const [exiting, setExiting] = useState(false);

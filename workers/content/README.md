@@ -1,7 +1,7 @@
 # Oblivion 内容 Worker（D1）
 
-把 Obsidian 文章存进 Cloudflare D1，通过本 Worker 提供只读接口。
-真实文件路径只存在于本地 Obsidian vault，公网完全不可见。
+将文章存进 Cloudflare D1，通过本 Worker 提供公开只读接口与受保护的发布接口（供 Oblivion-CMS 调用）。
+`source_path` 仅作内部存储字段，不会出现在任何公开接口响应中。
 
 ## 首次部署
 
@@ -11,24 +11,14 @@
 4. 初始化表结构：`npm run db:init`
 5. 设置发布密钥：`npx wrangler secret put PUBLISH_SECRET`
 6. 部署：`npm run deploy`，得到类似 `https://oblivion-content.<子域>.workers.dev` 的地址
-7. 把 Worker 地址和 PUBLISH_SECRET 写进项目根目录 `.env`：
-   - `WORKER_URL=https://oblivion-content.<子域>.workers.dev`
-   - `PUBLISH_SECRET=<与第 5 步一致>`
+7. 在 Oblivion-CMS 中配置 `BLOG_WORKER_URL` 与 `BLOG_PUBLISH_SECRET`（与第 5 步一致）
 
-## 发布内容
+## 接口说明
 
-在项目根目录执行：
-
-```bash
-npm run content:publish       # 增量发布（只发送新增/修改的文章）
-npm run content:publish -- --full   # 强制全量发布
-npm run content:watch-d1      # 监听 Obsidian vault，改动自动增量发布
-```
-
-每篇文章在首次发布时获得一个随机 UUID 作为公开 ID，`source_path`
-（内部文件路径）只存在 D1 里，绝不会出现在任何公开接口响应中。
-换电脑、换客户端发布，ID 都保持稳定。增量对比用的内容哈希清单
-保存在 `<vault>/_posts/.oblivion-state.json`，跟随 iCloud 同步。
+- `GET /api/articles`：文章列表元数据（不含正文，Cloudflare 边缘缓存 5 分钟）
+- `GET /api/articles/:id`：单篇文章详情（含正文，Cloudflare 边缘缓存 5 分钟）
+- `POST /api/publish`：文章发布与删除同步（需 `x-publish-secret` 请求头，写入后主动清除文章缓存）
+- `GET /api/moments`：动态列表（读取独立动态库 `MOMENTS_DB`，不缓存）
 
 ## 前端接入
 

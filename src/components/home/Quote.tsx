@@ -130,6 +130,7 @@ const QuoteBox = styled.div`
   .quote-icon {
     flex-shrink: 0;
     transform: scaleX(-1);
+    color: var(--main-color);
   }
   .quote-copy {
     flex: 1;
@@ -179,9 +180,10 @@ const QuoteBox = styled.div`
     background: transparent;
     color: inherit;
     cursor: pointer;
-    transition: background-color 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
     &:hover:not(:disabled) {
       background: color-mix(in srgb, var(--text-1) 12%, transparent);
+      color: var(--main-color);
     }
     &:focus-visible {
       outline: 2px solid currentColor;
